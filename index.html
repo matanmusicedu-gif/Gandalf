@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אחוות הטבעת ברחובות</title>
+<meta name="claude:search" content="משחק חידות בעברית שמחבר בין שר הטבעות למכון ויצמן. פותרים ארבע תחנות, אוספים ארבע אותיות ופותחים שער אלפי. עיצוב לילי עם טבעת זהב וצלילים.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;900&family=Assistant:wght@400;600&display=swap">
+<style>
+/* one centred column: story, four stations unlocked in order, the gate */
+:root{
+  color-scheme:dark;
+  --night:#0f1b1c; --stone:#17282a; --line:#2f4a4a; --text:#e8eee6; --dim:#9db3ac; --gold:#e3b45a; --elf:#8fd8e8; --bad:#f09a86;
+  --display:"Frank Ruhl Libre",David,serif; --body:"Assistant",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--text);font:18px/1.65 var(--body);padding:24px 16px 64px}
+main{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);color:var(--gold);line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:2.4rem;font-weight:900}
+h2{font-size:1.4rem;font-weight:500}
+p{margin:0}
+header{display:flex;flex-direction:column;gap:12px}
+.ring{width:84px;height:84px;border-radius:50%;border:9px solid var(--gold);box-shadow:0 0 24px #e3b45a66,inset 0 0 14px #e3b45a55}
+.tiles{display:flex;gap:10px;position:sticky;top:0;background:var(--night);padding:10px 0;z-index:1}
+.tile{width:52px;height:56px;border:2px solid var(--line);border-radius:26px 26px 6px 6px;display:grid;place-items:center;font:900 1.8rem var(--display);color:var(--dim)}
+.tile.on{border-color:var(--gold);color:var(--gold)}
+section{background:var(--stone);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
+section[hidden],[hidden]{display:none}
+.riddle{white-space:pre-line;font-family:var(--display);font-size:1.15rem}
+.take{color:var(--dim);font-size:.95rem}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:160px;font:inherit;color:var(--text);background:var(--night);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{font:600 1rem var(--body);border-radius:8px;border:1px solid var(--gold);background:var(--gold);color:var(--night);padding:8px 16px;cursor:pointer}
+button.quiet{background:none;color:var(--dim);border-color:var(--line)}
+:focus-visible{outline:3px solid var(--elf);outline-offset:2px}
+.msg{min-height:1.65em;color:var(--bad)}
+.msg.ok{color:var(--elf)}
+.hint{color:var(--elf)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#win{text-align:center;align-items:center;border-color:var(--gold)}
+@keyframes shake{25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+.shake{animation:shake .3s}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="ring" aria-hidden="true"></div>
+    <h1>אחוות הטבעת ברחובות</h1>
+    <p>ידידי היקר, הטבעת האחת אבדה. היא לא בהר האבדון אלא במקום מסוכן בהרבה: מכון ויצמן, בין המעבדות.</p>
+    <p>ארבעה שומרים מחזיקים ארבע אותיות. פתור את חידותיהם ופתח את השער לפני שסאורון יקבל מלגת מחקר. ואל תסמוך על דוקטורנטים עייפים.</p>
+    <p class="take">— גנדלף, פרופסור אורח</p>
+    <div><button type="button" class="quiet" id="sound" aria-pressed="false">צלילים: פועלים</button></div>
+  </header>
+  <div class="tiles" id="tiles" aria-label="האותיות שאספת"></div>
+  <div id="stations" style="display:contents"></div>
+  <section id="win" hidden>
+    <div class="ring" aria-hidden="true"></div>
+    <h2>השער נפתח</h2>
+    <p><span dir="ltr">Mellon</span>, ידיד. הטבעת חזרה לידיים טובות, והמלגה של סאורון נדחתה.</p>
+    <p class="take">הפרס שלך: טבעת סוכרייה. דרוש אותה ממי ששלח לך את הקישור.</p>
+    <button type="button" id="again" class="quiet">לשחק מההתחלה</button>
+  </section>
+</main>
+<script>
+const dec = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
+const stations = [
+ {title:"תחנה ראשונה: חכמת האלפים", take:"קח את האות האחרונה בתשובה.",
+  riddle:"בכל תא חי אני יושב ובונה,\nקורא הוראות, חלבון מרכיב ומשנה.\nחוקרת ממכון ויצמן את צורתי גילתה,\nובשטוקהולם על כך בפרס זכתה.",
+  hint:"החוקרת היא פרופ' עדה יונת, והפרס הוא נובל לכימיה 2009.",
+  key:"eyJhIjpbIteo15nXkdeV15bXldedIiwi15TXqNeZ15HXldeW15XXnSJdLCJsIjoi154ifQ=="},
+ {title:"תחנה שנייה: גולום שואל", take:"קח את האות השנייה בתשובה.",
+  riddle:"קטן, קטן, יקירי, קטן מכל,\nתמיד שלילי, אבל לא מתלונן בכלל.\nסביב הגרעין הוא רץ ולא נח,\nענה, ענה, או שנאכל אותך כך!",
+  hint:"חלקיק באטום. בלעדיו אין חשמל.",
+  key:"eyJhIjpbIteQ15zXp9eY16jXldefIiwi15TXkNec16fXmNeo15XXnyJdLCJsIjoi15wifQ=="},
+ {title:"תחנה שלישית: שני מגדלים", take:"קח את האות השלישית בתשובה.",
+  riddle:"במכון ניצב מגדל, ובו מאיץ חלקיקים.\nבמורדור ניצב מגדל אחר,\nובראשו עין שלא ממצמצת לעולם.\nלמי העין?",
+  hint:"הוא יצר את הטבעת האחת.",
+  key:"eyJhIjpbIteh15DXldeo15XXnyIsIteh15XXqNeV158iXSwibCI6IteVIn0="},
+ {title:"תחנה רביעית: הקוסם הכימאי", take:"קח את האות האחרונה בתשובה.",
+  riddle:"קוסם בלי מטה, וזקנו קטן,\nלימד חיידקים לייצר חומר במלחמה הגדולה,\nואחר כך היה לנשיא הראשון.\nמה ייצרו החיידקים שלו?",
+  hint:"הקוסם הוא חיים ויצמן. היום החומר הזה מוכר ממסיר לק.",
+  key:"eyJhIjpbIteQ16bXmNeV158iLCLXkNem15jXldefIl0sImwiOiLXnyJ9"},
+ {title:"השער האחרון", take:"אמור את פירוש המילה, והיכנס.",
+  riddle:"ארבע האותיות בידך.\nבעברית תחשוב שאני שולח אותך לישון בלילה,\nאבל בשפת האלפים אני פותח את שערי מוריה.",
+  hint:"על שערי מוריה כתוב: דבר, והיכנס. מה גנדלף אמר שם באלפית, ומה זה בעברית?",
+  key:"eyJhIjpbIteZ15PXmdeTIiwi15fXkdeoIiwibWVsbG9uIl0sImwiOiIifQ==", gate:true}
+];
+const norm = s => s.toLowerCase().replace(/[֑-ׇ]/g,"").replace(/[^a-zא-ת]/g,"")
+  .replace(/ך/g,"כ").replace(/ם/g,"מ").replace(/ן/g,"נ").replace(/ף/g,"פ").replace(/ץ/g,"צ");
+
+let muted = false, ctx;
+function play(notes, step){
+  if (muted) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    notes.forEach((f,i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i*step;
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.18,t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+1.1);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+1.2);
+    });
+  } catch(e){}
+}
+
+const KEY = "ring-quest-v1";
+let solved = 0;
+try { solved = Math.min(+localStorage.getItem(KEY) || 0, stations.length); } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, solved); } catch(e){} };
+const $ = id => document.getElementById(id);
+
+function render(){
+  $("tiles").innerHTML = stations.slice(0,4).map((s,i) =>
+    `<div class="tile${i<solved?" on":""}">${i<solved ? dec(s.key).l : "?"}</div>`).join("");
+  const box = $("stations"); box.innerHTML = "";
+  if (solved < stations.length){
+    const s = stations[solved], el = document.createElement("section");
+    el.innerHTML = `<h2>${s.title}</h2><p class="riddle">${s.riddle}</p><p class="take">${s.take}</p>
+      <form><input id="answer" aria-label="התשובה שלך" placeholder="התשובה שלך" autocomplete="off"><button>${s.gate?"לפתוח את השער":"לענות"}</button></form>
+      <p class="msg" role="status"></p>
+      <div class="row"><button type="button" class="quiet">לבקש רמז מגנדלף</button></div>
+      <p class="hint" hidden>${s.hint}</p>`;
+    box.append(el);
+    const msg = el.querySelector(".msg"), input = el.querySelector("input"), form = el.querySelector("form");
+    el.querySelector(".quiet").onclick = () => el.querySelector(".hint").hidden = false;
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (dec(s.key).a.map(norm).includes(norm(input.value))){
+        solved++; save();
+        if (solved === stations.length) play([262,330,392,523,659,784,1047],0.16);
+        else play([523,659,784],0.12);
+        render();
+        const next = $("answer"); if (next) next.focus({preventScroll:true});
+      } else {
+        msg.textContent = input.value.trim() ? "לא תעבור! נסה תשובה אחרת." : "כתוב תשובה ואז לחץ.";
+        play([147,139],0.18);
+        form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+      }
+    };
+  }
+  $("win").hidden = solved < stations.length;
+}
+$("again").onclick = () => { solved = 0; save(); render(); window.scrollTo(0,0); };
+$("sound").onclick = e => { muted = !muted; e.target.textContent = "צלילים: " + (muted?"כבויים":"פועלים"); e.target.setAttribute("aria-pressed", muted); };
+render();
+</script>
+</body>
+</html>
